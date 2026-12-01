@@ -31,7 +31,7 @@ This provides a comprehensive solution for sites deployed in subdirectories, han
 [![coverage][coverage-badge]][coverage-url]
 [![ESM][modules-badge]][npm-url]
 
-This package is **ESM-only** and requires Node >= 22. CommonJS projects on Node 22 can still consume it with `require('metalsmith-safe-links')` thanks to Node's `require(esm)` support.
+This package is **ESM-only** and requires Node >= 22. CommonJS projects on Node 22.12 or newer can still load it, because Node can load ES modules from CommonJS there; the plugin is the `default` property of the loaded module.
 
 ## Installation
 
