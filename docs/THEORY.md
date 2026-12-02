@@ -21,14 +21,15 @@ file it parses the DOM with Cheerio and walks every URL-bearing attribute
 across a fixed set of elements — `<a href>`, `<link href>`, `<script src>`,
 `<img src>`, `<iframe src>`, `<source src>`, `<track src>`, `<embed src>`,
 `<form action>`, `<object data>`, `<video poster>`, `<area href>`,
-`<meta content>` — plus CSS `url()` functions inside `style` attributes. Each
-URL is classified and rewritten:
+`<meta content>` — plus the candidate lists in `srcset` and `imagesrcset` and
+CSS `url()` functions inside `style` attributes. All three paths classify and
+rewrite a URL through one function, `rewriteUrl` in `src/utils/url.js`:
 
 - **Absolute URL whose hostname is in `hostnames`** → strip
   `protocol://hostname`, then prepend `basePath` → origin-relative.
 - **Root-relative URL (`/…`)** → prepend `basePath`.
 - **External URL** → left as-is; if it's an `<a>`, add `target="_blank"` and
-  `rel="noopener noreferrer"`.
+  `noopener noreferrer` to its `rel`, keeping tokens that are already there.
 - **Path-relative (`./`, `../`), `mailto:`, `tel:`, `#anchor`, `data:`** → left
   untouched (the browser resolves these correctly).
 
@@ -39,8 +40,20 @@ element coverage is data-driven and each transform is independently testable.
 ## Key decisions
 
 - **Hostname allow-list, not a guess.** "Local" is defined explicitly by the
-  `hostnames` option. With no hostnames the plugin does nothing and warns,
-  rather than guessing which domains are internal and rewriting the wrong ones.
+  `hostnames` option; the plugin never guesses which domains are internal.
+  With neither `hostnames` nor `basePath` it does nothing and warns. With only
+  `basePath` it prefixes root-relative URLs and treats every absolute URL as
+  external.
+- **WHATWG URL parsing, original text kept.** Only the hostname is taken from
+  the parser. Path, query and hash are cut from the original string, so the
+  author's encoding is not changed. The legacy `url.parse()` is not used; it
+  emits a deprecation warning on current Node versions.
+- **`srcset` is parsed by the HTML candidate grammar**, not split on commas,
+  because image service URLs contain commas.
+- **Meta tags are not special-cased.** `og:url`, `og:image` and canonical
+  links on a listed hostname become root-relative like everything else. That
+  is the asserted behavior and it is documented in the README as a caveat,
+  since crawlers expect absolute URLs there.
 - **`hostnames` stored as a `Set`.** Lookups are per-URL and per-file; a `Set`
   keeps classification O(1).
 - **External `target`/`rel` on anchors only.** Adding `target="_blank"` to a
@@ -55,8 +68,14 @@ element coverage is data-driven and each transform is independently testable.
 
 - **Runs on HTML files only.** Files are filtered by `isHTMLFile`; non-HTML is
   skipped.
-- **No hostnames → no-op.** The plugin returns an early `done()` (and warns
-  once) rather than processing anything.
+- **No hostnames and no base path → no-op.** The plugin returns an early
+  `done()` (and warns once) rather than processing anything.
+- **Untouched files stay untouched.** Contents are written back only when at
+  least one URL or style was rewritten, so a file without matches is not
+  re-serialized by Cheerio.
+- **Not idempotent with a base path.** Each run prefixes root-relative URLs
+  again; a legitimate path can start with the base path, so the plugin cannot
+  tell an already prefixed URL from one that needs the prefix.
 - **Errors propagate.** Per-file processing runs inside try/catch; any throw is
   routed to `done(error)` so the build fails loudly.
 - **Options are copied, not mutated.** Defaults merge into a fresh `opts`

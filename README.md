@@ -5,25 +5,32 @@ Metalsmith plugin to process all URLs in HTML documents for sites that need subd
 **URL Processing:**
 - **Absolute URLs with matching hostnames** → Strips `<protocol://hostname>`, adds base path
 - **Relative URLs starting with `/`** → Adds base path (e.g., `/page/` → `/my-app/page/`)
-- **External URLs (anchors only)** → Adds _target_ and _rel_ attributes
-- **Path-relative URLs** (e.g., `./`, `../`) → Left unchanged
+- **External URLs (anchors only)** → Adds `target="_blank"` and adds `noopener noreferrer` to `rel`, keeping any tokens already there (such as `nofollow`)
+- **Path-relative URLs** (e.g., `./`, `../`) and protocol-relative URLs (`//host/path`) → Left unchanged
 
 **Processes URLs in all relevant HTML elements:**
 - `<a href>` - Links (also gets target/rel for external)
 - `<link href>` - Stylesheets, favicons, etc.
 - `<script src>` - JavaScript files
-- `<img src>` - Images
+- `<img src>` and `<img srcset>` - Images
 - `<iframe src>` - Embedded frames
-- `<source src>` - Media sources
+- `<source src>` and `<source srcset>` - Media and picture sources
+- `<link imagesrcset>` - Image preloads
 - `<track src>` - Video/audio tracks
 - `<embed src>` - Embedded content
 - `<form action>` - Form submission URLs
 - `<object data>` - Object data
 - `<video poster>` - Video posters
 - `<area href>` - Image map areas
+- `<meta content>` - Any `<meta>` whose `content` is a matching URL, such as `og:image` and `og:url`
 - `style` attributes - CSS `url()` functions (e.g., `background-image: url(...)`)
 
-This provides a comprehensive solution for sites deployed in subdirectories, handling all URL references in a single place regardless of whether they're absolute or relative.
+Two consequences of that list are worth knowing before you add your production hostname:
+
+- Open Graph and Twitter tags (`og:url`, `og:image`, `twitter:image`) and `<link rel="canonical">` are rewritten like every other URL. Crawlers expect absolute URLs in those places, so an absolute URL on a listed hostname ends up root-relative there. If your layouts emit such tags, run a plugin that writes them after this one, or leave the production hostname out of `hostnames`.
+- With a `basePath`, the `content` of any `<meta>` that starts with `/` gets the base path, whether or not it is a URL.
+
+A file in which nothing matches is left byte for byte as it was. A file with at least one rewritten URL is re-serialized by the HTML parser.
 
 [![metalsmith: plugin][metalsmith-badge]][metalsmith-url]
 [![npm: version][npm-badge]][npm-url]
@@ -65,8 +72,12 @@ Metalsmith(import.meta.dirname)
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `hostnames` | `array` | `[]` | Array of hostnames considered "local". The plugin will strip `<protocol://hostname>` from all links with these hostnames. |
-| `basePath` | `string` | `''` | Base path to prepend to local links (e.g., `'my-app'` for sites deployed at `/my-app/`). |
+| `hostnames` | `array` | `[]` | Array of hostnames considered "local", without protocol or port. The plugin will strip `<protocol://hostname>` from all links with these hostnames. Every other absolute URL is external. |
+| `basePath` | `string` | `''` | Base path to prepend to local links (e.g., `'my-app'` for sites deployed at `/my-app/`). Slashes at either end are ignored. |
+
+With neither option set the plugin prints a warning and does nothing. `basePath` works without `hostnames`; in that case every absolute link, including one to your own site, counts as external.
+
+The base path is added every time the plugin runs, so use it once per build: a second pass would turn `/my-app/page/` into `/my-app/my-app/page/`.
 
 ## Examples
 
@@ -145,6 +156,10 @@ The plugin also processes URLs within CSS `url()` functions in `style` attribute
 
 This enables sites deployed in subdirectories like `https://example.com/my-app/` to work correctly with all assets and links, regardless of URL format.
 
+## Test Coverage
+
+Run the test suite with coverage via `npm run coverage`. The plugin uses Node's native test runner and built-in coverage reporter; the coverage badge above is updated by CI.
+
 ## Debug
 
 To enable debug logs, set the DEBUG environment variable to metalsmith-safe-links:
@@ -185,5 +200,5 @@ Code released under [the ISC license](https://github.com/wernerglinka/metalsmith
 [license-badge]: https://img.shields.io/github/license/wernerglinka/metalsmith-safe-links
 [license-url]: LICENSE
 [coverage-badge]: https://img.shields.io/badge/test%20coverage-97%25-brightgreen
-[coverage-url]: https://github.com/wernerglinka/metalsmith-safe-links/actions/workflows/test.yml
+[coverage-url]: #test-coverage
 [modules-badge]: https://img.shields.io/badge/module-ESM-blue

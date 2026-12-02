@@ -14,8 +14,8 @@ Markdown and layouts have produced HTML. Parses with Cheerio; element/attribute
 coverage lives in `src/config/selectors.js`, transforms in `src/processors/`.
 
 ESM-only Metalsmith plugin, published directly from `src/` (no build step),
-targeting Node.js 22+. CommonJS consumers can still `require()` it via
-Node 22's stable `require(esm)` support. The one runtime dependency is
+targeting Node.js 22+. CommonJS consumers on Node 22.12 or newer can still
+load it; the plugin arrives as the `default` property. The one runtime dependency is
 `cheerio`.
 
 Licensed **ISC** (not MIT) — leave it; both are acceptable and the
