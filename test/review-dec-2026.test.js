@@ -108,6 +108,38 @@ describe('December 2026 review', () => {
     assert.ok(result.includes('href="/x"'));
   });
 
+  it('keeps absolute URLs in Open Graph, Twitter and canonical tags', async () => {
+    const head = [
+      '<meta property="og:url" content="https://example.com/page/">',
+      '<meta property="og:image" content="https://example.com/img/social.jpg">',
+      '<meta name="twitter:image" content="https://example.com/img/card.jpg">',
+      '<link rel="canonical" href="https://example.com/page/">'
+    ];
+    const html = `<html><head>${head.join('')}<meta name="thumbnail" content="https://example.com/img/thumb.jpg"><link rel="stylesheet" href="https://example.com/site.css"></head><body><a href="https://example.com/page/">x</a></body></html>`;
+
+    for (const options of [local, { ...local, basePath: 'app' }]) {
+      const result = await process(html, options);
+      const prefix = options.basePath ? '/app' : '';
+      for (const tag of head) {
+        assert.ok(result.includes(tag), `${tag} with ${JSON.stringify(options)}`);
+      }
+      // everything else is still rewritten
+      assert.ok(result.includes(`<meta name="thumbnail" content="${prefix}/img/thumb.jpg">`));
+      assert.ok(result.includes(`<link rel="stylesheet" href="${prefix}/site.css">`));
+      assert.ok(result.includes(`<a href="${prefix}/page/">`));
+    }
+  });
+
+  it('still puts the base path in front of a root-relative Open Graph or canonical URL', async () => {
+    const result = await process(
+      '<html><head><meta property="og:image" content="/img/social.jpg"><link rel="canonical" href="/page/"></head><body></body></html>',
+      { ...local, basePath: 'app' }
+    );
+
+    assert.ok(result.includes('content="/app/img/social.jpg"'));
+    assert.ok(result.includes('href="/app/page/"'));
+  });
+
   it('returns null for strings that are not absolute URLs', () => {
     for (const value of ['mailto:a@example.com', '/path', 'path', 'http://', '']) {
       assert.equal(splitAbsoluteUrl(value), null, value);

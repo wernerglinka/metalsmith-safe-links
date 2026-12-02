@@ -22,12 +22,12 @@ Metalsmith plugin to process all URLs in HTML documents for sites that need subd
 - `<object data>` - Object data
 - `<video poster>` - Video posters
 - `<area href>` - Image map areas
-- `<meta content>` - Any `<meta>` whose `content` is a matching URL, such as `og:image` and `og:url`
+- `<meta content>` - Any `<meta>` whose `content` is a matching URL, with the exception described below
 - `style` attributes - CSS `url()` functions (e.g., `background-image: url(...)`)
 
 Two consequences of that list are worth knowing before you add your production hostname:
 
-- Open Graph and Twitter tags (`og:url`, `og:image`, `twitter:image`) and `<link rel="canonical">` are rewritten like every other URL. Crawlers expect absolute URLs in those places, so an absolute URL on a listed hostname ends up root-relative there. If your layouts emit such tags, run a plugin that writes them after this one, or leave the production hostname out of `hostnames`.
+- Crawlers need absolute URLs in Open Graph tags, Twitter card tags and the canonical link. An absolute URL in a `<meta>` whose `property` or `name` starts with `og:` or `twitter:`, or in a `<link rel="canonical">`, is therefore left exactly as written, even on a listed hostname. A root-relative URL in one of those tags still gets the `basePath`.
 - With a `basePath`, the `content` of any `<meta>` that starts with `/` gets the base path, whether or not it is a URL.
 
 A file in which nothing matches is left byte for byte as it was. A file with at least one rewritten URL is re-serialized by the HTML parser.

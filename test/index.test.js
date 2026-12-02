@@ -314,8 +314,8 @@ describe('metalsmith-safe-links (ESM)', () => {
       // Verify local URLs have base path prepended
       assert(content.includes('href="/app/styles.css"'), 'Link element should have base path');
       assert(content.includes('src="/app/script.js"'), 'Script element should have base path');
-      assert(content.includes('content="/app/social.jpg"'), 'Meta og:image should have base path');
-      assert(content.includes('content="/app/twitter.jpg"'), 'Meta twitter:image should have base path');
+      assert(content.includes('content="https://example.com/social.jpg"'), 'Meta og:image should stay absolute');
+      assert(content.includes('content="https://example.com/twitter.jpg"'), 'Meta twitter:image should stay absolute');
       assert(content.includes('href="/app/page/"'), 'Anchor element should have base path');
       assert(content.includes('src="/app/image.jpg"'), 'Image element should have base path');
       assert(content.includes('src="/app/iframe.html"'), 'Iframe element should have base path');

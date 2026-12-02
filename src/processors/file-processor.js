@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio';
 import { extname } from 'node:path';
-import { urlSelectors, srcsetSelectors } from '../config/selectors.js';
+import { absoluteUrlSelector, urlSelectors, srcsetSelectors } from '../config/selectors.js';
 import { rewriteSrcset, rewriteUrl } from '../utils/url.js';
 import { processUrlElement } from './url-processor.js';
 import { processElementStyle } from './style-processor.js';
@@ -65,7 +65,16 @@ export const processHTMLFile = (file, fileData, { hostnames, opts, debug }) => {
       linkCount++;
 
       // Process the URL element
-      const { localCount, externalCount } = processUrlElement({ element, attr, url, isAnchor, hostnames, opts, debug });
+      const { localCount, externalCount } = processUrlElement({
+        element,
+        attr,
+        url,
+        isAnchor,
+        keepAbsolute: element.is(absoluteUrlSelector),
+        hostnames,
+        opts,
+        debug
+      });
       localLinkCount += localCount;
       externalLinkCount += externalCount;
     });

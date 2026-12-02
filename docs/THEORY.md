@@ -50,10 +50,14 @@ element coverage is data-driven and each transform is independently testable.
   emits a deprecation warning on current Node versions.
 - **`srcset` is parsed by the HTML candidate grammar**, not split on commas,
   because image service URLs contain commas.
-- **Meta tags are not special-cased.** `og:url`, `og:image` and canonical
-  links on a listed hostname become root-relative like everything else. That
-  is the asserted behavior and it is documented in the README as a caveat,
-  since crawlers expect absolute URLs there.
+- **URLs that crawlers read stay absolute.** An absolute URL in an Open Graph
+  or Twitter card `<meta>` (a `property` or `name` starting with `og:` or
+  `twitter:`) or in `<link rel="canonical">` is left as written, even on a
+  listed hostname, because those consumers do not resolve a root-relative
+  URL. The plugin does not try to insert the base path into such a URL: it
+  cannot know whether the author already wrote the deployed address. A
+  root-relative URL in one of these tags is treated like any other and gets
+  the base path.
 - **`hostnames` stored as a `Set`.** Lookups are per-URL and per-file; a `Set`
   keeps classification O(1).
 - **External `target`/`rel` on anchors only.** Adding `target="_blank"` to a

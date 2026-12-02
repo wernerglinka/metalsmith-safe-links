@@ -1,4 +1,4 @@
-import { rewriteUrl } from '../utils/url.js';
+import { rewriteUrl, splitAbsoluteUrl } from '../utils/url.js';
 
 /**
  * Check if URL should be skipped (special link types for anchors)
@@ -33,15 +33,22 @@ export const mergeRel = (rel) => {
  * @param {string} params.attr - Attribute name (href, src, etc.)
  * @param {string} params.url - URL to process
  * @param {boolean} params.isAnchor - Whether this is an anchor element
+ * @param {boolean} [params.keepAbsolute] - Whether an absolute URL in this element stays as written
  * @param {Set} params.hostnames - Set of local hostnames
  * @param {Object} params.opts - Plugin options
  * @param {Function} params.debug - Debug function
  * @returns {{localCount: number, externalCount: number}} Processing stats
  */
-export const processUrlElement = ({ element, attr, url, isAnchor, hostnames, opts, debug }) => {
+export const processUrlElement = ({ element, attr, url, isAnchor, keepAbsolute = false, hostnames, opts, debug }) => {
   // Skip handling of special link types (only for anchors)
   if (shouldSkipUrl(url, isAnchor)) {
     debug('Skipping special link: %s', url);
+    return { localCount: 0, externalCount: 0 };
+  }
+
+  // Crawlers read these URLs and need them absolute
+  if (keepAbsolute && splitAbsoluteUrl(url)) {
+    debug('Keeping absolute URL for crawlers: %s', url);
     return { localCount: 0, externalCount: 0 };
   }
 

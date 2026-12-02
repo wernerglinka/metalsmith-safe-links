@@ -19,6 +19,20 @@ export const urlSelectors = [
 ];
 
 /**
+ * Elements whose URL is read by crawlers and has to stay absolute: Open Graph
+ * and Twitter card tags and the canonical link. An absolute URL in one of
+ * them is left as written, even on a local hostname.
+ * @type {string}
+ */
+export const absoluteUrlSelector = [
+  'meta[property^="og:" i]',
+  'meta[name^="og:" i]',
+  'meta[property^="twitter:" i]',
+  'meta[name^="twitter:" i]',
+  'link[rel~="canonical" i]'
+].join(', ');
+
+/**
  * Elements whose attribute holds a list of image candidates (URL plus
  * descriptor) and not a single URL
  * @type {Array<{selector: string, attr: string}>}
