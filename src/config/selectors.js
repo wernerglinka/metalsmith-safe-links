@@ -17,3 +17,14 @@ export const urlSelectors = [
   { selector: 'video[poster]', attr: 'poster', isAnchor: false },
   { selector: 'meta[content]', attr: 'content', isAnchor: false }
 ];
+
+/**
+ * Elements whose attribute holds a list of image candidates (URL plus
+ * descriptor) and not a single URL
+ * @type {Array<{selector: string, attr: string}>}
+ */
+export const srcsetSelectors = [
+  { selector: 'img[srcset]', attr: 'srcset' },
+  { selector: 'source[srcset]', attr: 'srcset' },
+  { selector: 'link[imagesrcset]', attr: 'imagesrcset' }
+];

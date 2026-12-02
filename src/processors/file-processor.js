@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import { extname } from 'node:path';
-import { urlSelectors } from '../config/selectors.js';
+import { urlSelectors, srcsetSelectors } from '../config/selectors.js';
+import { rewriteSrcset, rewriteUrl } from '../utils/url.js';
 import { processUrlElement } from './url-processor.js';
 import { processElementStyle } from './style-processor.js';
 
@@ -70,6 +71,31 @@ export const processHTMLFile = (file, fileData, { hostnames, opts, debug }) => {
     });
   });
 
+  // Process image candidate lists (srcset). Each candidate URL is rewritten
+  // like a single URL; the descriptors are kept.
+  srcsetSelectors.forEach(({ selector, attr }) => {
+    $(selector).each(function () {
+      const element = $(this);
+      const srcset = element.attr(attr);
+      let localInSet = 0;
+
+      const updated = rewriteSrcset(srcset, (url) => {
+        const result = rewriteUrl(url, hostnames, opts.basePath);
+        if (result.kind === 'local') {
+          localInSet++;
+        }
+        return result.url;
+      });
+
+      if (updated !== srcset) {
+        debug('Converting %s: %s to %s', attr, srcset, updated);
+        element.attr(attr, updated);
+        linkCount += localInSet;
+        localLinkCount += localInSet;
+      }
+    });
+  });
+
   // Process inline styles on all elements with style attributes
   $('[style]').each(function () {
     const element = $(this);
@@ -87,8 +113,11 @@ export const processHTMLFile = (file, fileData, { hostnames, opts, debug }) => {
     `File ${file}: processed ${linkCount} links (${localLinkCount} local, ${externalLinkCount} external), ${styleCount} inline styles (${localStyleCount} local, ${externalStyleCount} external)`
   );
 
-  // Update file contents
-  fileData.contents = Buffer.from($.html());
+  // Update file contents only when something was rewritten, so that files
+  // without any matching URL are not re-serialized
+  if (localLinkCount + externalLinkCount + localStyleCount > 0) {
+    fileData.contents = Buffer.from($.html());
+  }
 
   return {
     linkCount,
